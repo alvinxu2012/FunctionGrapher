@@ -3,6 +3,7 @@ options:
   bundleIdPrefix: com.personal
   deploymentTarget:
     iOS: "16.0"
+  generateEmptyDirectories: true
 targets:
   FunctionGrapher:
     type: application
@@ -12,6 +13,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.personal.functiongrapher
+        PRODUCT_NAME: FunctionGrapher
+        GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
