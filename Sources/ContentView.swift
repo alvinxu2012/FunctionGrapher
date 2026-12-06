@@ -51,14 +51,13 @@ struct MathEvaluator {
                 if ident == "x" {
                     tokens.append(.variable)
                 } else if ident == "pi" {
-                    tokens.append(.number(.pi))
+                    tokens.append(.number(Double.pi))
                 } else if ident == "e" {
                     tokens.append(.number(M_E))
                 } else {
                     tokens.append(.funcName(ident))
                 }
             } else if "+-*/^".contains(c) {
-                // 處理負號（一元減號）
                 if c == "-" {
                     let isUnary: Bool
                     if let last = tokens.last {
@@ -88,7 +87,6 @@ struct MathEvaluator {
         return tokens
     }
 
-    // 支援隱式乘法：例如 2x, 3sin(x), (x+1)(x-1), x^2sin(x)
     private static func insertImplicitMultiplication(_ tokens: [Token]) -> [Token] {
         var result: [Token] = []
         for i in 0..<tokens.count {
@@ -235,11 +233,11 @@ struct ContentView: View {
         FunctionItem(expression: "0.2x^2 - 3", color: .red)
     ]
     @State private var newExpression: String = ""
-    @State private var scale: CGFloat = 45.0        // 每單位多少像素
+    @State private var scale: CGFloat = 45.0
     @State private var lastScale: CGFloat = 45.0
-    @State private var offset: CGSize = .zero       // 畫布中心偏移量
+    @State private var offset: CGSize = .zero
     @State private var lastOffset: CGSize = .zero
-    @State private var traceX: Double? = nil        // 追蹤點 X 座標
+    @State private var traceX: Double? = nil
     @State private var showSheet: Bool = true
 
     private let palette: [Color] = [.blue, .red, .green, .orange, .purple, .pink, .teal]
@@ -247,7 +245,6 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                // 畫布區域
                 GeometryReader { geo in
                     ZStack {
                         Color(uiColor: .systemBackground)
@@ -289,7 +286,6 @@ struct ContentView: View {
                                 }
                         )
 
-                        // 追蹤數值浮動提示
                         if let tx = traceX {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(String(format: "x = %.4f", tx))
@@ -316,9 +312,7 @@ struct ContentView: View {
 
                 Divider()
 
-                // 底部函數控制列
                 VStack(spacing: 10) {
-                    // 輸入新函數
                     HStack {
                         Text("f(x) =")
                             .font(.headline.monospaced())
@@ -338,7 +332,6 @@ struct ContentView: View {
                         .disabled(newExpression.trimmingCharacters(in: .whitespaces).isEmpty)
                     }
 
-                    // 快捷符號按鈕列
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
                             ForEach(["x", "^", "sin(", "cos(", "tan(", "sqrt(", "ln(", "pi", "(", ")"], id: \.self) { symbol in
@@ -353,11 +346,10 @@ struct ContentView: View {
                         }
                     }
 
-                    // 已新增函數列表
                     if showSheet {
                         ScrollView {
                             VStack(spacing: 8) {
-                                ForEach($functions) { $fn in
+                                ForEach($functions) {$fn in
                                     HStack {
                                         Button {
                                             fn.isVisible.toggle()
@@ -428,7 +420,6 @@ struct ContentView: View {
         traceX = Double((point.x - originX) / scale)
     }
 
-    // 動態計算合適的格線間距
     private func niceStep() -> Double {
         let rawStep = 60.0 / Double(scale)
         let mag = pow(10.0, floor(log10(rawStep)))
@@ -450,37 +441,47 @@ struct ContentView: View {
         let minYIndex = Int(floor((originY - size.height) / pixelStep))
         let maxYIndex = Int(ceil(originY / pixelStep))
 
-        // 垂直格線與 X 軸刻度
         for i in minXIndex...maxXIndex {
             let xPos = originX + CGFloat(i) * pixelStep
             var path = Path()
             path.move(to: CGPoint(x: xPos, y: 0))
             path.addLine(to: CGPoint(x: xPos, y: size.height))
-            context.stroke(path, with: .color(.gray.opacity(i == 0 ? 0.7 : 0.2)), lineWidth: i == 0 ? 1.5 : 0.7)
+            let lineW: CGFloat = (i == 0) ? 1.5 : 0.7
+            let alpha: Double = (i == 0) ? 0.7 : 0.2
+            context.stroke(path, with: .color(Color.gray.opacity(alpha)), lineWidth: lineW)
 
             if i != 0 {
                 let val = Double(i) * step
                 let label = formatAxisNumber(val)
-                let text = Text(label).font(.system(size: 10, design: .monospaced)).foregroundStyle(.secondary)
+                let resolved = context.resolve(
+                    Text(label)
+                        .font(.system(size: 10, design: .monospaced))
+                        .foregroundColor(.gray)
+                )
                 let labelY = min(max(originY + 10, 12), size.height - 12)
-                context.draw(text, at: CGPoint(x: xPos, y: labelY))
+                context.draw(resolved, at: CGPoint(x: xPos, y: labelY))
             }
         }
 
-        // 水平格線與 Y 軸刻度
         for j in minYIndex...maxYIndex {
             let yPos = originY - CGFloat(j) * pixelStep
             var path = Path()
             path.move(to: CGPoint(x: 0, y: yPos))
             path.addLine(to: CGPoint(x: size.width, y: yPos))
-            context.stroke(path, with: .color(.gray.opacity(j == 0 ? 0.7 : 0.2)), lineWidth: j == 0 ? 1.5 : 0.7)
+            let lineW: CGFloat = (j == 0) ? 1.5 : 0.7
+            let alpha: Double = (j == 0) ? 0.7 : 0.2
+            context.stroke(path, with: .color(Color.gray.opacity(alpha)), lineWidth: lineW)
 
             if j != 0 {
                 let val = Double(j) * step
                 let label = formatAxisNumber(val)
-                let text = Text(label).font(.system(size: 10, design: .monospaced)).foregroundStyle(.secondary)
+                let resolved = context.resolve(
+                    Text(label)
+                        .font(.system(size: 10, design: .monospaced))
+                        .foregroundColor(.gray)
+                )
                 let labelX = min(max(originX - 18, 22), size.width - 22)
-                context.draw(text, at: CGPoint(x: labelX, y: yPos))
+                context.draw(resolved, at: CGPoint(x: labelX, y: yPos))
             }
         }
     }
@@ -498,7 +499,7 @@ struct ContentView: View {
     private func drawFunctions(context: GraphicsContext, size: CGSize) {
         let originX = size.width / 2 + offset.width
         let originY = size.height / 2 + offset.height
-        let sampleStep: CGFloat = 1.5 // 每 1.5 像素採樣一次，兼顧平滑度與效能
+        let sampleStep: CGFloat = 1.5
 
         for fn in functions where fn.isVisible {
             var path = Path()
@@ -511,7 +512,6 @@ struct ContentView: View {
                 if let yVal = MathEvaluator.evaluate(fn.expression, x: xVal) {
                     let py = originY - CGFloat(yVal) * scale
 
-                    // 避免漸近線（如 tan(x) 或 1/x）畫出貫穿螢幕的垂直連線
                     let isDiscontinuous: Bool
                     if let prevY = lastY, abs(py - prevY) > size.height * 1.2 {
                         isDiscontinuous = true
@@ -546,15 +546,4 @@ struct ContentView: View {
         var guide = Path()
         guide.move(to: CGPoint(x: px, y: 0))
         guide.addLine(to: CGPoint(x: px, y: size.height))
-        context.stroke(guide, with: .color(.secondary.opacity(0.5)), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
-
-        for fn in functions where fn.isVisible {
-            if let ty = MathEvaluator.evaluate(fn.expression, x: tx) {
-                let py = originY - CGFloat(ty) * scale
-                let dotRect = CGRect(x: px - 5, y: py - 5, width: 10, height: 10)
-                context.fill(Path(ellipseIn: dotRect), with: .color(fn.color))
-                context.stroke(Path(ellipseIn: dotRect), with: .color(.white), lineWidth: 1.5)
-            }
-        }
-    }
-}
+        context.stroke
