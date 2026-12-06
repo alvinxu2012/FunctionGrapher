@@ -1,6 +1,5 @@
 import SwiftUI
 
-// MARK: - 數學表達式解析與求值引擎
 struct MathEvaluator {
     enum Token {
         case number(Double)
@@ -218,7 +217,6 @@ struct MathEvaluator {
     }
 }
 
-// MARK: - 函數資料模型
 struct FunctionItem: Identifiable {
     let id = UUID()
     var expression: String
@@ -226,7 +224,6 @@ struct FunctionItem: Identifiable {
     var isVisible: Bool = true
 }
 
-// MARK: - 主介面
 struct ContentView: View {
     @State private var functions: [FunctionItem] = [
         FunctionItem(expression: "sin(x) * x", color: .blue),
@@ -349,7 +346,7 @@ struct ContentView: View {
                     if showSheet {
                         ScrollView {
                             VStack(spacing: 8) {
-                                ForEach($functions) {$fn in
+                                ForEach($functions) { $fn in
                                     HStack {
                                         Button {
                                             fn.isVisible.toggle()
@@ -546,4 +543,15 @@ struct ContentView: View {
         var guide = Path()
         guide.move(to: CGPoint(x: px, y: 0))
         guide.addLine(to: CGPoint(x: px, y: size.height))
-        context.stroke
+        context.stroke(guide, with: .color(.secondary.opacity(0.5)), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+
+        for fn in functions where fn.isVisible {
+            if let ty = MathEvaluator.evaluate(fn.expression, x: tx) {
+                let py = originY - CGFloat(ty) * scale
+                let dotRect = CGRect(x: px - 5, y: py - 5, width: 10, height: 10)
+                context.fill(Path(ellipseIn: dotRect), with: .color(fn.color))
+                context.stroke(Path(ellipseIn: dotRect), with: .color(.white), lineWidth: 1.5)
+            }
+        }
+    }
+}
